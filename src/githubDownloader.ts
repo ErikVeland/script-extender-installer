@@ -20,7 +20,7 @@ function query(baseUrl: string, request: string): Promise<any> {
       if ((res.statusCode === 403) && (callsRemaining === 0)) {
         const resetDate = parseInt(util.getSafe(msgHeaders, ['x-ratelimit-reset'], '0'), 10);
         log('info', 'GitHub rate limit exceeded',
-          { reset_at: (new Date(resetDate)).toString() });
+            { reset_at: (new Date(resetDate)).toString() });
         return reject(new util.ProcessCanceled('GitHub rate limit exceeded'));
       }
 
@@ -121,35 +121,35 @@ async function notifyUpdate(api: types.IExtensionApi, gameSupport: IGameSupport,
       },
       actions: [
         { title : 'More', action: (dismiss: () => void) => {
-            api.showDialog('info', '{{name}} Update', {
-              text: 'Vortex has detected a newer version of {{name}} ({{latest}}) available to download from {{website}}. You currently have version {{current}} installed.'
+          api.showDialog('info', '{{name}} Update', {
+            text: 'Vortex has detected a newer version of {{name}} ({{latest}}) available to download from {{website}}. You currently have version {{current}} installed.'
               + '\nVortex can download and attempt to install the new update for you.'
               + '\n\nIf you ignore this message, Vortex will not remind you again until you restart it.',
-              parameters: {
-                name: gameSupport.name,
-                latest,
-                website: gameSupport.website,
-                current,
-              },
-            }, [
-                {
-                  label: 'Ignore',
-                  action: () => {
+            parameters: {
+              name: gameSupport.name,
+              latest,
+              website: gameSupport.website,
+              current,
+            },
+          }, [
+            {
+              label: 'Ignore',
+              action: () => {
                     // Ignore this update until Vortex is restarted.
-                    ignoreNotifications(gameSupport);
-                    reject(new util.UserCanceled());
-                    dismiss();
-                  },
-                },
-                {
-                  label: 'Download',
-                  action: () => {
-                    resolve();
-                    dismiss();
-                  },
-                },
-              ]);
-          },
+                ignoreNotifications(gameSupport);
+                reject(new util.UserCanceled());
+                dismiss();
+              },
+            },
+            {
+              label: 'Download',
+              action: () => {
+                resolve();
+                dismiss();
+              },
+            },
+          ]);
+        },
         },
         {
           title: 'Dismiss',
@@ -166,28 +166,28 @@ async function notifyUpdate(api: types.IExtensionApi, gameSupport: IGameSupport,
 export async function getLatestReleases(gameSupport: IGameSupport, currentVersion: string) {
   if (!!gameSupport?.gitHubAPIUrl) {
     return query(gameSupport.gitHubAPIUrl, 'releases')
-    .then((releases) => {
-      if (!Array.isArray(releases)) {
-        return Promise.reject(new util.DataInvalid('expected array of github releases'));
-      }
+      .then((releases) => {
+        if (!Array.isArray(releases)) {
+          return Promise.reject(new util.DataInvalid('expected array of github releases'));
+        }
       // TODO: Right now we can only download NVSE through Github and
       //  it appears we can pull the trimmed release version through the tag_name
       //  property; hopefully this will remain consistent but we may have to enhance
       //  this function in the future to function on a per-script-extender basis.
-      const current = releases
-        .map(rel => ({ ...rel, tag_name_sv: semver.coerce(rel['tag_name']) }))
-        .filter(rel => {
-          const isPreRelease = util.getSafe(rel, ['prerelease'], false);
-          const version = semver.valid(rel['tag_name_sv']);
+        const current = releases
+          .map(rel => ({ ...rel, tag_name_sv: semver.coerce(rel['tag_name']) }))
+          .filter(rel => {
+            const isPreRelease = util.getSafe(rel, ['prerelease'], false);
+            const version = semver.valid(rel['tag_name_sv']);
 
-          return (!isPreRelease
+            return (!isPreRelease
             && (version !== null)
             && ((currentVersion === undefined) || (semver.gte(version, currentVersion))));
-        })
-        .sort((lhs, rhs) => semver.compare(rhs['tag_name_sv'], lhs['tag_name_sv']));
+          })
+          .sort((lhs, rhs) => semver.compare(rhs['tag_name_sv'], lhs['tag_name_sv']));
 
-      return Promise.resolve(current);
-    });
+        return Promise.resolve(current);
+      });
   }
 }
 
@@ -206,30 +206,30 @@ async function startDownload(api: types.IExtensionApi, gameSupport: IGameSupport
     name: gameSupport.name,
   };
   api.events.emit('start-download', [redirectionURL], dlInfo, undefined,
-    (error, id) => {
-      if (error !== null) {
-        if ((error.name === 'AlreadyDownloaded')
+                  (error, id) => {
+                    if (error !== null) {
+                      if ((error.name === 'AlreadyDownloaded')
             && (error.downloadId !== undefined)) {
-          id = error.downloadId;
-        } else {
-          api.showErrorNotification('Download failed',
-            error, { allowReport: false });
-          return Promise.resolve();
-        }
-      }
-      api.events.emit('start-install-download', id, true, (err, modId) => {
-        if ((err !== null) && !(err instanceof util.UserCanceled)) {
-          api.showErrorNotification('Failed to install script extender',
-            err, { allowReport: false });
-        }
-        const batch = [
-          actions.setModAttribute(gameSupport.gameId, modId, 'source', 'website'),
-          actions.setModAttribute(gameSupport.gameId, modId, 'url', downloadLink),
-        ];
-        util.batchDispatch(api.store, batch);
-        return Promise.resolve();
-      });
-    }, 'ask');
+                        id = error.downloadId;
+                      } else {
+                        api.showErrorNotification('Download failed',
+                                                  error, { allowReport: false });
+                        return Promise.resolve();
+                      }
+                    }
+                    api.events.emit('start-install-download', id, true, (err, modId) => {
+                      if ((err !== null) && !(err instanceof util.UserCanceled)) {
+                        api.showErrorNotification('Failed to install script extender',
+                                                  err, { allowReport: false });
+                      }
+                      const batch = [
+                        actions.setModAttribute(gameSupport.gameId, modId, 'source', 'website'),
+                        actions.setModAttribute(gameSupport.gameId, modId, 'url', downloadLink),
+                      ];
+                      util.batchDispatch(api.store, batch);
+                      return Promise.resolve();
+                    });
+                  }, 'ask');
 }
 
 async function resolveDownloadLink(currentReleases: any[], gameSupport: IGameSupport) {

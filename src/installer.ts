@@ -4,14 +4,14 @@ import supportData from './gameSupport';
 import { getScriptExtenderVersion } from './util';
 
 function testSupported(files: string[], gameId: string): Promise<types.ISupportedResult> {
-    return new Promise((resolve, reject) => {
-      if (!supportData[gameId]) {
-        return resolve({ supported: false, requiredFiles: [] });
-      } // Not a script extender friendly game.
-      const scriptExtender =
+  return new Promise((resolve, reject) => {
+    if (!supportData[gameId]) {
+      return resolve({ supported: false, requiredFiles: [] });
+    } // Not a script extender friendly game.
+    const scriptExtender =
         files.find((file) => path.basename(file) === supportData[gameId].scriptExtExe);
-      resolve({ supported: scriptExtender ? true : false, requiredFiles: [] });
-    });
+    resolve({ supported: scriptExtender ? true : false, requiredFiles: [] });
+  });
 }
 
 async function installScriptExtender(files: string[], destinationPath: string, gameId: string)
@@ -51,7 +51,7 @@ async function installScriptExtender(files: string[], destinationPath: string, g
   // Build install instructions and attach attributes to it.
   const instructions: types.IInstruction[] = filtered.map(file => {
     const copy: types.IInstruction = {
-      type: 'copy' as 'copy',
+      type: 'copy' as const,
       source: file,
       destination: path.join(file.substr(idx)),
     };
